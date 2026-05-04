@@ -1,0 +1,317 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.app{font-family:var(--font-sans);padding:1rem 0;max-width:700px;margin:0 auto}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.screen{display:none}.screen.active{display:block}
+.hero{text-align:center;padding:1.5rem 1rem 1rem}
+.badge{display:inline-block;font-size:11px;font-weight:500;padding:3px 12px;border-radius:var(--border-radius-md);background:var(--color-background-info);color:var(--color-text-info);margin-bottom:.75rem;letter-spacing:.04em}
+.hero h1{font-size:20px;font-weight:500;color:var(--color-text-primary);margin-bottom:.4rem}
+.hero p{font-size:13px;color:var(--color-text-secondary);line-height:1.6;max-width:480px;margin:0 auto}
+.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:1rem 0}
+.score-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem;text-align:center}
+.score-label{font-size:11px;color:var(--color-text-secondary);margin-bottom:.25rem;font-weight:500}
+.score-val{font-size:22px;font-weight:500;color:var(--color-text-primary)}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:1rem 0}
+.cat-header{background:#0C447C;color:#B5D4F4;font-size:11px;font-weight:500;text-align:center;padding:.5rem .25rem;border-radius:var(--border-radius-md);line-height:1.3;min-height:52px;display:flex;align-items:center;justify-content:center}
+.cell{background:var(--color-background-info);border:.5px solid var(--color-border-info);border-radius:var(--border-radius-md);min-height:52px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .15s;font-size:16px;font-weight:500;color:var(--color-text-info)}
+.cell:hover:not(.used){opacity:.8}
+.cell.used{background:var(--color-background-secondary);border-color:var(--color-border-tertiary);color:var(--color-text-tertiary);cursor:default;font-size:18px}
+.team-btns{display:flex;gap:8px;margin:.75rem 0;flex-wrap:wrap}
+.tbtn{flex:1;min-width:80px;padding:6px 10px;border:.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);font-size:13px;cursor:pointer;color:var(--color-text-primary);transition:all .15s}
+.tbtn:hover{background:var(--color-background-secondary)}
+.tbtn.selected{background:var(--color-background-info);border-color:var(--color-border-info);color:var(--color-text-info);font-weight:500}
+.note{font-size:12px;color:var(--color-text-secondary);text-align:center;margin-top:.5rem}
+
+/* Modal */
+.modal-wrap{position:relative;min-height:360px}
+.modal{background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.5rem;max-width:560px;margin:0 auto}
+.modal-cat{font-size:11px;font-weight:500;color:var(--color-text-secondary);letter-spacing:.05em;margin-bottom:.5rem;text-transform:uppercase}
+.modal-pts{font-size:13px;color:var(--color-text-info);font-weight:500;margin-bottom:1rem}
+.modal-q{font-size:17px;font-weight:500;color:var(--color-text-primary);line-height:1.5;margin-bottom:1.25rem}
+.reveal-btn{background:var(--color-background-secondary);border:.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:10px 20px;font-size:14px;cursor:pointer;color:var(--color-text-primary);width:100%;margin-bottom:1rem}
+.reveal-btn:hover{background:var(--color-background-tertiary)}
+.answer-box{background:var(--color-background-success);border:.5px solid var(--color-border-success);border-radius:var(--border-radius-md);padding:1rem;margin-bottom:1rem;display:none}
+.answer-box p{font-size:14px;color:var(--color-text-success);line-height:1.6}
+.answer-label{font-size:11px;font-weight:500;color:var(--color-text-success);margin-bottom:.4rem;letter-spacing:.04em}
+.score-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:.75rem;display:none}
+.sbtn{padding:8px 6px;border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);font-size:12px;cursor:pointer;background:var(--color-background-primary);color:var(--color-text-primary)}
+.sbtn.correct{background:var(--color-background-success);border-color:var(--color-border-success);color:var(--color-text-success)}
+.sbtn.wrong{background:var(--color-background-danger);border-color:var(--color-border-danger);color:var(--color-text-danger)}
+.sbtn.steal{background:var(--color-background-warning);border-color:var(--color-border-warning);color:var(--color-text-warning)}
+.close-btn{width:100%;padding:9px;border:.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:none;font-size:13px;cursor:pointer;color:var(--color-text-secondary)}
+.close-btn:hover{background:var(--color-background-secondary)}
+
+/* Results */
+.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:1.5rem 0}
+.podium-card{background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:1.25rem;text-align:center;border:.5px solid var(--color-border-tertiary)}
+.podium-card.winner{background:var(--color-background-info);border-color:var(--color-border-info)}
+.podium-pos{font-size:24px;margin-bottom:.4rem}
+.podium-name{font-size:14px;font-weight:500;color:var(--color-text-primary);margin-bottom:.25rem}
+.podium-score{font-size:20px;font-weight:500;color:var(--color-text-info)}
+.winner .podium-name,.winner .podium-score{color:var(--color-text-info)}
+.restart-btn{width:100%;padding:10px;background:var(--color-text-primary);color:var(--color-background-primary);border:none;border-radius:var(--border-radius-md);font-size:14px;font-weight:500;cursor:pointer;margin-top:1rem}
+</style>
+
+<div class="app">
+<h2 class="sr-only">Jeopardy multigeneracional — preguntas sobre los contenidos del Día 1</h2>
+
+<div class="screen active" id="s-setup">
+  <div class="hero">
+    <span class="badge">Día 2 · Apertura · Semana Tec RH1001S</span>
+    <h1>¿Quién conoce a su equipo?</h1>
+    <p>Jeopardy sobre los contenidos del Día 1. Seleccionen cuántos equipos van a jugar.</p>
+  </div>
+  <div style="max-width:400px;margin:0 auto;padding:0 1rem">
+    <p style="font-size:13px;color:var(--color-text-secondary);margin-bottom:.75rem;font-weight:500">Número de equipos:</p>
+    <div class="team-btns" id="team-count-btns">
+      <button class="tbtn" onclick="setTeams(2)">2 equipos</button>
+      <button class="tbtn selected" onclick="setTeams(3)">3 equipos</button>
+      <button class="tbtn" onclick="setTeams(4)">4 equipos</button>
+    </div>
+    <div id="team-names" style="margin-top:1rem"></div>
+    <button onclick="startGame()" style="width:100%;margin-top:1.25rem;padding:10px;background:var(--color-text-primary);color:var(--color-background-primary);border:none;border-radius:var(--border-radius-md);font-size:14px;font-weight:500;cursor:pointer">Iniciar juego →</button>
+    <p class="note" style="margin-top:.75rem">Premio al equipo ganador: elige su orden de presentación en la Actividad 2</p>
+  </div>
+</div>
+
+<div class="screen" id="s-board">
+  <div class="scores" id="scoreboard"></div>
+  <div class="board" id="board"></div>
+  <p class="note">Selecciona una casilla · El equipo activo elige categoría y puntos</p>
+  <div style="display:flex;gap:8px;margin-top:.75rem;flex-wrap:wrap" id="active-team-btns"></div>
+</div>
+
+<div class="screen" id="s-question">
+  <div class="modal-wrap">
+    <div class="modal">
+      <div class="modal-cat" id="q-cat"></div>
+      <div class="modal-pts" id="q-pts"></div>
+      <div class="modal-q" id="q-text"></div>
+      <button class="reveal-btn" onclick="revealAnswer()">Ver respuesta</button>
+      <div class="answer-box" id="ans-box">
+        <div class="answer-label">Respuesta correcta</div>
+        <p id="ans-text"></p>
+      </div>
+      <div class="score-btns" id="score-btns"></div>
+      <button class="close-btn" id="close-btn" style="display:none" onclick="closeQuestion()">Volver al tablero →</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="s-results">
+  <div class="hero">
+    <span class="badge">Juego terminado</span>
+    <h1>Resultados finales</h1>
+  </div>
+  <div class="podium" id="podium"></div>
+  <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:1rem;margin:.5rem 0">
+    <p style="font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:.25rem">Premio al equipo ganador</p>
+    <p style="font-size:13px;color:var(--color-text-secondary)">Elige el orden de presentación en la Actividad 2 de hoy.</p>
+  </div>
+  <button class="restart-btn" onclick="restart()">Jugar de nuevo</button>
+</div>
+</div>
+
+<script>
+const CATS=[
+  {name:"Las 4 generaciones",short:"4 generaciones"},
+  {name:"Comunicación",short:"Comunicación"},
+  {name:"Motivadores",short:"Motivadores"},
+  {name:"México & datos",short:"México & datos"},
+  {name:"Sinergia",short:"Sinergia"},
+];
+
+const QS=[
+  [
+    {q:"¿En qué años nacieron los Baby Boomers?",a:"Entre 1946 y 1964. Son la generación que creció en la posguerra y el boom económico."},
+    {q:"¿Cuáles son las 4 generaciones que coexisten hoy en el mercado laboral?",a:"Baby Boomers (1946-1964), Generación X (1965-1980), Millennials (1981-1996) y Generación Z (1997-2012)."},
+    {q:"¿Qué evento histórico marcó profundamente a la Generación X en su infancia y juventud?",a:"La caída del Muro de Berlín, el fin de la Guerra Fría, el auge del MTV y la crisis económica de los 80s. Crecieron como la generación 'llave en cuello' — mucha independencia desde pequeños."},
+    {q:"¿Cuál es la diferencia principal entre un Millennial y un Gen Z en su relación con la tecnología?",a:"Los Millennials son nativos digitales que adoptaron internet en su adolescencia. Los Gen Z nacieron con smartphone en mano — para ellos no existe el mundo análogo. La Gen Z prefiere video corto (TikTok, Reels), los Millennials crecieron con Facebook y blogs."},
+  ],
+  [
+    {q:"¿Qué canal de comunicación prefiere el 75% de los empleados de la Generación Z?",a:"La comunicación digital — plataformas como Slack, WhatsApp o mensajería instantánea — según datos de Deloitte."},
+    {q:"¿Qué porcentaje de los Baby Boomers sigue prefiriendo el contacto cara a cara o por teléfono?",a:"El 45% de los Baby Boomers prioriza el contacto presencial o telefónico frente a los canales digitales — según Deloitte."},
+    {q:"¿Qué es el 'Reflejo de Comunicación' y para qué sirve en equipos multigeneracionales?",a:"Es una regla práctica: responde siempre por el mismo canal que te contactaron. Si alguien te manda un WhatsApp, responde por WhatsApp. Reduce fricciones y demuestra conciencia generacional — cada quien siente que el otro 'habla su idioma'."},
+    {q:"¿Por qué el 60% de la Generación X prefiere comunicación estructurada y formal mientras el 70% de los Millennials prefiere un estilo directo e informal?",a:"Porque cada generación fue moldeada por un contexto distinto. La Gen X creció en entornos laborales más jerárquicos y formales. Los Millennials entraron a empresas más horizontales y colaborativas donde la informalidad se valoraba como señal de confianza y cercanía."},
+  ],
+  [
+    {q:"¿Qué motiva principalmente a un Baby Boomer en su trabajo?",a:"La lealtad, la estabilidad laboral, el respeto por la jerarquía y el reconocimiento de su experiencia y trayectoria. El trabajo es parte central de su identidad."},
+    {q:"¿Qué porcentaje de la Generación Z afirma que encontrar un trabajo con propósito es un requisito imprescindible?",a:"El 50% de la Generación Z afirma que el propósito es un requisito indispensable al considerar un empleo. Y el 91% de Gen Z y 90% de Millennials consideran fundamental que su trabajo tenga propósito."},
+    {q:"¿Qué valora más la Generación X en su ambiente de trabajo y qué la frustra más?",a:"Valora la autonomía, el equilibrio vida-trabajo y los resultados concretos. La frustra la microgestión, las reuniones innecesarias y que no se respete su espacio personal. Es la generación más independiente y pragmática."},
+    {q:"¿Por qué el 42% de la Generación Z y el 32% de los Millennials reportan sentirse estresados o ansiosos la mayor parte del tiempo — y qué tiene que ver el trabajo con eso?",a:"Según los reportes de capital humano, al menos una tercera parte señala que su propio trabajo contribuye significativamente a ese estrés. La falta de flexibilidad, los ambientes sin diversidad ni empatía y el liderazgo autoritario son los principales detonantes emocionales para estas generaciones."},
+  ],
+  [
+    {q:"¿Cuántas horas al año pasa un trabajador mexicano en la oficina según la OCDE?",a:"2,137 horas al año — somos el país que más horas convive en el trabajo. Aprender a trabajar con todas las generaciones no es un lujo, es supervivencia laboral."},
+    {q:"¿Qué porcentaje más de rentabilidad logran las empresas que gestionan bien la diversidad generacional según Harvard Business Review?",a:"Un 34% más de rentabilidad en comparación con las empresas que no gestionan esta diversidad activamente."},
+    {q:"¿Qué porcentaje de conflictos laborales tiene su origen en malentendidos generacionales según Harvard y Randstad?",a:"Entre el 58% (Harvard) y el 65% (Randstad) de los conflictos laborales derivan de fallos en la comunicación o malentendidos intergeneracionales."},
+    {q:"¿Qué porcentaje de la fuerza laboral mundial representarán Gen Z y Millennials para el año 2030 — y qué implicación tiene eso para el liderazgo hoy?",a:"El 58% para 2030 (hoy ya son el 38%). Quien no sepa liderar a estas generaciones — entender su propósito, su estilo de comunicación y su relación con la tecnología — estará completamente desconectado del mercado en menos de 5 años."},
+  ],
+  [
+    {q:"¿Qué es el Reverse Mentoring o Mentoría Inversa y quién le enseña a quién?",a:"Es un modelo donde los talentos más jóvenes (Millennials y Gen Z) enseñan a los líderes senior sobre tecnología, redes sociales, tendencias digitales y herramientas de IA. A cambio, los seniors transfieren experiencia estratégica, gestión de crisis y liderazgo."},
+    {q:"¿Qué empresa implementó el Reverse Mentoring para cerrar la brecha digital entre sus líderes seniors y los jóvenes — y cuál fue el resultado?",a:"General Electric (GE). Los jóvenes capacitaron a directivos en herramientas colaborativas en la nube, estrategia digital y análisis de datos. Resultado: líderes senior adquirieron competencias clave para navegar entornos digitales."},
+    {q:"¿Cuáles son los 3 beneficios principales del Reverse Mentoring para el equipo multigeneracional?",a:"1. Actualización de competencias digitales en los perfiles senior. 2. Empoderamiento del talento joven — sienten que sus habilidades son valoradas. 3. Reducción de conflictos intergeneracionales por mayor respeto mutuo y comprensión entre generaciones."},
+    {q:"¿Por qué el 72% de los trabajadores afirma que la empatía es el factor más importante para una comunicación efectiva en equipos multigeneracionales — y cómo se conecta con el dato de que el 78% que trabaja en empresas con empatía intergeneracional se siente más comprometido?",a:"Porque la empatía reduce los estereotipos y permite que cada generación vea al otro como persona en lugar de etiqueta. Cuando los líderes practican empatía intergeneracional activamente — y no solo de forma declarativa — los colaboradores se sienten valorados y su compromiso aumenta directamente. Los datos de Deloitte y Stanford confirman que la empatía no es un 'nice to have' sino una ventaja competitiva medible."},
+  ],
+];
+
+const PTS=[100,200,300,400];
+let teams=[],scores=[],used={},currentQ=null,nTeams=3;
+
+function setTeams(n){
+  nTeams=n;
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('selected'));
+  event.target.classList.add('selected');
+  renderNameInputs();
+}
+
+function renderNameInputs(){
+  const d=document.getElementById('team-names');
+  d.innerHTML='';
+  for(let i=0;i<nTeams;i++){
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:8px;margin-bottom:8px';
+    row.innerHTML=`<span style="font-size:13px;color:var(--color-text-secondary);min-width:60px">Equipo ${i+1}</span>
+      <input type="text" value="Equipo ${i+1}" id="tname-${i}" style="flex:1;font-size:13px" placeholder="Nombre del equipo">`;
+    d.appendChild(row);
+  }
+}
+
+function startGame(){
+  teams=[];scores=[];
+  for(let i=0;i<nTeams;i++){
+    const inp=document.getElementById('tname-'+i);
+    teams.push(inp?inp.value||'Equipo '+(i+1):'Equipo '+(i+1));
+    scores.push(0);
+  }
+  used={};
+  go('s-board');
+  renderBoard();
+  renderScores();
+  renderActiveTeamBtns();
+}
+
+function renderScores(){
+  const d=document.getElementById('scoreboard');
+  d.innerHTML='';
+  teams.forEach((t,i)=>{
+    d.innerHTML+=`<div class="score-card"><div class="score-label">${t}</div><div class="score-val">${scores[i]}</div></div>`;
+  });
+}
+
+function renderBoard(){
+  const d=document.getElementById('board');
+  d.innerHTML='';
+  CATS.forEach(c=>{
+    d.innerHTML+=`<div class="cat-header">${c.name}</div>`;
+  });
+  PTS.forEach((pts,ri)=>{
+    CATS.forEach((_,ci)=>{
+      const key=ci+'-'+ri;
+      const isUsed=used[key];
+      d.innerHTML+=`<button class="cell${isUsed?' used':''}" onclick="${isUsed?'':''}" ${isUsed?'disabled':''} data-ci="${ci}" data-ri="${ri}">${isUsed?'✓':pts}</button>`;
+    });
+  });
+  d.querySelectorAll('.cell:not(.used)').forEach(btn=>{
+    btn.onclick=()=>openQ(+btn.dataset.ci,+btn.dataset.ri);
+  });
+}
+
+let activeTeam=0;
+function renderActiveTeamBtns(){
+  const d=document.getElementById('active-team-btns');
+  d.innerHTML='<span style="font-size:12px;color:var(--color-text-secondary);align-self:center;margin-right:4px">Turno:</span>';
+  teams.forEach((t,i)=>{
+    const btn=document.createElement('button');
+    btn.className='tbtn'+(i===activeTeam?' selected':'');
+    btn.textContent=t;
+    btn.onclick=()=>{activeTeam=i;renderActiveTeamBtns();};
+    d.appendChild(btn);
+  });
+}
+
+function openQ(ci,ri){
+  const key=ci+'-'+ri;
+  if(used[key])return;
+  currentQ={ci,ri,pts:PTS[ri],key};
+  document.getElementById('q-cat').textContent=CATS[ci].name;
+  document.getElementById('q-pts').textContent=PTS[ri]+' puntos';
+  document.getElementById('q-text').textContent=QS[ci][ri].q;
+  document.getElementById('ans-box').style.display='none';
+  document.getElementById('ans-text').textContent='';
+  document.getElementById('score-btns').style.display='none';
+  document.getElementById('close-btn').style.display='none';
+  document.querySelector('.reveal-btn').style.display='block';
+  go('s-question');
+}
+
+function revealAnswer(){
+  document.getElementById('ans-text').textContent=QS[currentQ.ci][currentQ.ri].a;
+  document.getElementById('ans-box').style.display='block';
+  document.querySelector('.reveal-btn').style.display='none';
+  const sb=document.getElementById('score-btns');
+  sb.style.display='grid';
+  sb.innerHTML='';
+  teams.forEach((t,i)=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:contents';
+    const bc=document.createElement('button');
+    bc.className='sbtn correct';
+    bc.textContent='✓ '+t;
+    bc.onclick=()=>award(i,currentQ.pts,sb);
+    const bw=document.createElement('button');
+    bw.className='sbtn wrong';
+    bw.textContent='✗ '+t;
+    bw.onclick=()=>award(i,-Math.floor(currentQ.pts/2),sb);
+    sb.appendChild(bc);
+    sb.appendChild(bw);
+  });
+  const skip=document.createElement('button');
+  skip.className='sbtn steal';
+  skip.style.gridColumn='1/-1';
+  skip.textContent='Nadie responde — pasar';
+  skip.onclick=()=>{sb.style.display='none';document.getElementById('close-btn').style.display='block';};
+  sb.appendChild(skip);
+}
+
+function award(ti,pts,sb){
+  scores[ti]=Math.max(0,scores[ti]+pts);
+  sb.style.display='none';
+  document.getElementById('close-btn').style.display='block';
+}
+
+function closeQuestion(){
+  used[currentQ.key]=true;
+  go('s-board');
+  renderBoard();
+  renderScores();
+  activeTeam=(activeTeam+1)%teams.length;
+  renderActiveTeamBtns();
+  const total=CATS.length*PTS.length;
+  if(Object.keys(used).length>=total)showResults();
+}
+
+function showResults(){
+  const ranked=[...teams.map((t,i)=>({t,s:scores[i]}))].sort((a,b)=>b.s-a.s);
+  const medals=['🥇','🥈','🥉'];
+  const d=document.getElementById('podium');
+  d.innerHTML='';
+  ranked.forEach((r,i)=>{
+    d.innerHTML+=`<div class="podium-card${i===0?' winner':''}">
+      <div class="podium-pos">${medals[i]||'🏅'}</div>
+      <div class="podium-name">${r.t}</div>
+      <div class="podium-score">${r.s} pts</div>
+    </div>`;
+  });
+  go('s-results');
+}
+
+function restart(){go('s-setup');renderNameInputs();}
+
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+renderNameInputs();
+</script>
